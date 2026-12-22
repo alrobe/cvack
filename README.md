@@ -58,6 +58,8 @@ CVack provides a home page where users can choose the type of CV they want to cr
 
 The general CV is designed for users who need a standard professional resume.
 
+Its interface is available in English and Spanish, selectable from the header. The language only affects the app itself: the generated CV and the exported JSON stay the same.
+
 ### Developer CV
 
 The developer CV includes additional fields specifically useful for software development experience, including:

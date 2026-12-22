@@ -13,26 +13,28 @@
 <header class="top">
  <a class="logo" href="./index.html">CV<b>ack</b></a>
  <div class="top-actions">
-  <button class="btn" id="import">Import Json</button>
-  <button class="btn" id="export">Export Json</button>
-  <button class="btn" id="googleBackup">Back up with Google</button>
-  <button class="btn" id="googleRestore">Restore from Google</button>
-  <button class="btn blue" id="pdf">Download CV</button>
+  <button class="btn" id="import" data-i18n="Import Json">Import Json</button>
+  <button class="btn" id="export" data-i18n="Export Json">Export Json</button>
+  <button class="btn" id="googleBackup" data-i18n="Back up with Google">Back up with Google</button>
+  <button class="btn" id="googleRestore" data-i18n="Restore from Google">Restore from Google</button>
+  <select class="btn" id="uiLanguage" aria-label="App language"><option value="en">English</option><option value="es">Español</option></select>
+  <button class="btn blue" id="pdf" data-i18n="Download CV">Download CV</button>
   <input type="file" id="file" accept=".json,application/json" hidden>
  </div>
 </header>
 
 <div class="app">
  <div class="editor-panel">
-  <div class="editor-head">Edit CV</div>
+  <div class="editor-head" data-i18n="Edit CV">Edit CV</div>
   <div class="editor" id="editor"></div>
  </div>
  <div class="preview-panel">
-  <div class="preview-head"><strong>Preview</strong><div class="preview-actions"><small id="themeLabel">Classic Resume · A4</small><button class="btn small" id="themeToggle">Switch to Navy</button></div></div>
+  <div class="preview-head"><strong data-i18n="Preview">Preview</strong><div class="preview-actions"><small id="themeLabel">Classic Resume · A4</small><button class="btn small" id="themeToggle">Switch to Navy</button></div></div>
   <div class="preview-area" id="preview"></div>
  </div>
 </div>
 <div class="toast" id="toast"></div>
+<script src="js/i18n.js"></script>
 <script src="js/common.js"></script>
 <script src="js/general.js"></script>
 </body>
