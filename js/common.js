@@ -17,7 +17,7 @@ const skillLevels = ["Beginner", "Moderate", "Good", "Very good", "Excellent"];
 const langLevels = ["Beginner", "Moderate", "Good", "Very good", "Fluent", "A1", "A2", "B1", "B2", "C1", "C2"];
 
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
-const save = () => { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); preview() };
+const save = () => { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); preview(); updateAddButtons() };
 const toast = t => { let e = document.getElementById("toast"); e.textContent = t; e.classList.add("show"); setTimeout(() => e.classList.remove("show"), 1700) };
 
 const RTE_ALLOWED_TAGS = new Set(["B", "I", "U", "STRONG", "EM", "UL", "OL", "LI", "BR", "DIV", "P"]);
@@ -52,24 +52,24 @@ function field(label, key, val, cls = "", attrs = "") {
 }
 function richField(label, val, cls = "", attrs = "") {
     return `<div class="field ${cls}"><label>${label}</label><div class="rte-toolbar">
- <button type="button" class="rte-btn" data-cmd="bold" title="Bold"><b>B</b></button>
- <button type="button" class="rte-btn" data-cmd="italic" title="Italic"><i>I</i></button>
- <button type="button" class="rte-btn" data-cmd="underline" title="Underline"><u>U</u></button>
- <button type="button" class="rte-btn" data-cmd="insertOrderedList" title="Numbered list">1.</button>
- <button type="button" class="rte-btn" data-cmd="insertUnorderedList" title="Bulleted list">•</button>
+ <button type="button" class="rte-btn" data-cmd="bold" title="${t("Bold")}"><b>B</b></button>
+ <button type="button" class="rte-btn" data-cmd="italic" title="${t("Italic")}"><i>I</i></button>
+ <button type="button" class="rte-btn" data-cmd="underline" title="${t("Underline")}"><u>U</u></button>
+ <button type="button" class="rte-btn" data-cmd="insertOrderedList" title="${t("Numbered list")}">1.</button>
+ <button type="button" class="rte-btn" data-cmd="insertUnorderedList" title="${t("Bulleted list")}">•</button>
  </div><div class="rte" contenteditable="true" ${attrs}>${toRichHTML(val)}</div></div>`
 }
-function itemButtons(type, i) { return `<div class="item-actions"><div class="reorder"><button title="Move up" data-up="${type}:${i}">↑</button><button title="Move down" data-down="${type}:${i}">↓</button></div><button class="icon danger" data-del="${type}:${i}">×</button></div>` }
+function itemButtons(type, i) { return `<div class="item-actions"><div class="reorder"><button title="${t("Move up")}" data-up="${type}:${i}">↑</button><button title="${t("Move down")}" data-down="${type}:${i}">↓</button></div><button class="icon danger" data-del="${type}:${i}">×</button></div>` }
 
 function edu(x, i) {
-    return `<div class="item"><div class="item-head"><strong>Education ${i + 1}</strong>${itemButtons("education", i)}</div><div class="grid">
- ${field("Degree / program", "title", x.title, "", `data-edu="${i}" data-key="title"`)}${field("Institution", "organization", x.organization, "", `data-edu="${i}" data-key="organization"`)}
- ${field("Start", "startDate", x.startDate, "", `data-edu="${i}" data-key="startDate"`)}${field("End", "endDate", x.endDate, "", `data-edu="${i}" data-key="endDate"`)}
- ${richField("Description", x.description, "full", `data-edu="${i}" data-key="description"`)}
+    return `<div class="item"><div class="item-head"><strong>${t("Education {n}", { n: i + 1 })}</strong>${itemButtons("education", i)}</div><div class="grid">
+ ${field(t("Degree / program"), "title", x.title, "", `data-edu="${i}" data-key="title"`)}${field(t("Institution"), "organization", x.organization, "", `data-edu="${i}" data-key="organization"`)}
+ ${field(t("Start"), "startDate", x.startDate, "", `data-edu="${i}" data-key="startDate"`)}${field(t("End"), "endDate", x.endDate, "", `data-edu="${i}" data-key="endDate"`)}
+ ${richField(t("Description"), x.description, "full", `data-edu="${i}" data-key="description"`)}
  </div></div>`
 }
-function skill(x, i) { return `<div class="skill"><input data-skill="${i}" data-key="skill" value="${esc(x.skill)}"><select data-skill="${i}" data-key="level">${skillLevels.map(v => `<option ${v == x.level ? "selected" : ""}>${v}</option>`).join("")}</select><button class="icon danger" data-del-skill="${i}">×</button></div>` }
-function lang(x, i) { return `<div class="lang"><input data-lang="${i}" data-key="language" value="${esc(x.language)}"><select data-lang="${i}" data-key="level">${langLevels.map(v => `<option ${v == x.level ? "selected" : ""}>${v}</option>`).join("")}</select><button class="icon danger" data-del-lang="${i}">×</button></div>` }
+function skill(x, i) { return `<div class="skill"><input data-skill="${i}" data-key="skill" value="${esc(x.skill)}"><select data-skill="${i}" data-key="level">${skillLevels.map(v => `<option value="${v}" ${v == x.level ? "selected" : ""}>${t(v)}</option>`).join("")}</select><button class="icon danger" data-del-skill="${i}">×</button></div>` }
+function lang(x, i) { return `<div class="lang"><input data-lang="${i}" data-key="language" value="${esc(x.language)}"><select data-lang="${i}" data-key="level">${langLevels.map(v => `<option value="${v}" ${v == x.level ? "selected" : ""}>${t(v)}</option>`).join("")}</select><button class="icon danger" data-del-lang="${i}">×</button></div>` }
 
 function move(spec, dir) { let [t, i] = spec.split(":"); i = +i; let j = i + dir; if (j < 0 || j >= data[t].length) return;[data[t][i], data[t][j]] = [data[t][j], data[t][i]]; render(); save() }
 
@@ -90,6 +90,35 @@ function dots(level) {
 const LANG_DOTS = { "Beginner": 1, "Moderate": 2, "Good": 3, "Very good": 4, "Fluent": 5, "A1": 1, "A2": 1, "B1": 2, "B2": 3, "C1": 4, "C2": 5 };
 function langDots(level) {
     return dotsMarkup(LANG_DOTS[level] || 3);
+}
+
+// "＋ Add …" buttons stay disabled while their list still holds an empty
+// entry, so users fill in the one they have before adding another. A list
+// without a button on the page (e.g. hobbies in the dev CV) is skipped.
+const ADD_BUTTONS = { employment: "addJob", education: "addEdu", skills: "addSkill", languages: "addLang", hobbies: "addHobby" };
+const isBlank = v => !String(v ?? "").replace(/<[^>]*>|&nbsp;/g, "").trim();
+// An item is empty when every text field (template default "") is blank;
+// fields with a non-empty default, like a skill's level, don't count.
+function isEmptyItem(item, field) {
+    const template = ITEM_TEMPLATES[field];
+    if (!template) return isBlank(item);
+    return Object.keys(template).every(k => template[k] !== "" || isBlank(item[k]));
+}
+function updateAddButtons() {
+    for (const [field, id] of Object.entries(ADD_BUTTONS)) {
+        const button = document.getElementById(id);
+        if (!button || !Array.isArray(data[field])) continue;
+        const wasDisabled = button.disabled;
+        button.disabled = data[field].some(item => isEmptyItem(item, field));
+        button.title = button.disabled ? t("Fill in the empty entry before adding another one") : "";
+        // Pulse the button the moment it becomes available, so the user
+        // notices their change unlocked it.
+        if (wasDisabled && !button.disabled) {
+            button.classList.remove("just-enabled");
+            void button.offsetWidth;
+            button.classList.add("just-enabled");
+        }
+    }
 }
 
 function bindCommon() {
@@ -134,6 +163,7 @@ function bindCommon() {
     if (data.personal.photo) { rp.classList.remove("hidden") }
     pb.onclick = () => pf.click(); rp.onclick = () => { data.personal.photo = ""; render(); save() };
     pf.onchange = e => { let f = e.target.files[0]; if (!f) return; let r = new FileReader(); r.onload = () => { data.personal.photo = r.result; render(); save() }; r.readAsDataURL(f) }
+    updateAddButtons();
 }
 
 function getResumeFileName(extension) {
@@ -150,26 +180,6 @@ function getResumeFileName(extension) {
     const year = now.getFullYear();
 
     return `RESUME_${name || "CV"}-${day}${month}${year}.${extension}`;
-}
-
-function download(name, text, type) {
-    let a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([text], { type }));
-    a.download = name;
-    a.click();
-
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-
-function exportJSON() {
-    const json = JSON.stringify(data, null, 2);
-    download(
-        getResumeFileName("json"),
-        json,
-        "application/json;charset=utf-8"
-    );
-
-    toast("CV exported successfully");
 }
 
 function pickFields(obj, template) {
@@ -239,10 +249,10 @@ function importJSON(s) {
     // before this feature existed) the same as a known mismatch, per
     // explicit user direction, rather than silently letting it through.
     if (imported.cvType !== CV_TYPE) {
-        const toLabel = CV_TYPE_LABELS[CV_TYPE] || CV_TYPE;
+        const toLabel = t(CV_TYPE_LABELS[CV_TYPE] || CV_TYPE);
         const message = imported.cvType
-            ? `This file is a ${CV_TYPE_LABELS[imported.cvType] || imported.cvType} CV, but you're using the ${toLabel} CV editor. Import anyway? Fields that don't apply will be dropped.`
-            : `This file doesn't specify a CV type, so it might not match the ${toLabel} CV editor. Import anyway? Fields that don't apply will be dropped.`;
+            ? t("This file is a {from} CV, but you're using the {to} CV editor. Import anyway? Fields that don't apply will be dropped.", { from: t(CV_TYPE_LABELS[imported.cvType] || imported.cvType), to: toLabel })
+            : t("This file doesn't specify a CV type, so it might not match the {to} CV editor. Import anyway? Fields that don't apply will be dropped.", { to: toLabel });
         if (!confirm(message)) return;
     }
 
@@ -253,34 +263,8 @@ function importJSON(s) {
     render();
     preview();
 
-    toast("CV imported successfully");
+    toast(t("CV imported successfully"));
 }
-document.getElementById("export").onclick = () => {
-    exportJSON();
-};
-document.getElementById("import").onclick = () => {
-    document.getElementById("file").click();
-};
-document.getElementById("file").onchange = e => {
-    let f = e.target.files[0];
-
-    if (!f) return;
-
-    let r = new FileReader();
-
-    r.onload = () => {
-        try {
-            importJSON(r.result);
-        } catch (err) {
-            console.error(err);
-            alert("Invalid JSON");
-        }
-    };
-
-    r.readAsText(f, "utf-8");
-
-    e.target.value = "";
-};
 document.getElementById("themeToggle").onclick = () => {
     data.theme = data.theme === "navy" ? "classic" : "navy";
     save();
@@ -335,7 +319,7 @@ function requestDriveAccessToken(onToken) {
         return;
     }
     if (!window.google?.accounts?.oauth2) {
-        toast("Google hasn't loaded yet, try again in a few seconds");
+        toast(t("Google hasn't loaded yet, try again in a few seconds"));
         return;
     }
     if (!driveTokenClient) {
@@ -348,7 +332,7 @@ function requestDriveAccessToken(onToken) {
     driveTokenClient.callback = resp => {
         if (resp.error) {
             console.error(resp);
-            toast("Could not connect to Google");
+            toast(t("Could not connect to Google"));
             return;
         }
         cacheDriveAccessToken(resp.access_token, resp.expires_in);
@@ -362,7 +346,7 @@ function driveBackup() {
 }
 
 function driveRestore() {
-    if (!confirm("Replace the current CV with the backup saved in Google Drive? Unsaved changes will be lost.")) return;
+    if (!confirm(t("Replace the current CV with the backup saved in Google Drive? Unsaved changes will be lost."))) return;
     requestDriveAccessToken(downloadBackupFromDrive);
 }
 
@@ -411,7 +395,7 @@ async function uploadBackupToDrive(accessToken) {
 
         if (res.status === 401) {
             clearCachedDriveAccessToken();
-            toast("The Google session expired, try again");
+            toast(t("The Google session expired, try again"));
             return;
         }
         if (res.status === 404 && fileId) {
@@ -422,10 +406,10 @@ async function uploadBackupToDrive(accessToken) {
 
         const result = await res.json();
         localStorage.setItem(DRIVE_FILE_ID_KEY, result.id);
-        toast("Backup saved to Google Drive");
+        toast(t("Backup saved to Google Drive"));
     } catch (err) {
         console.error(err);
-        toast("Error backing up to Google Drive");
+        toast(t("Error backing up to Google Drive"));
     }
 }
 
@@ -433,7 +417,7 @@ async function downloadBackupFromDrive(accessToken) {
     try {
         const fileId = localStorage.getItem(DRIVE_FILE_ID_KEY) || await findDriveBackupFileId(accessToken);
         if (!fileId) {
-            toast("There is no backup saved in Google Drive");
+            toast(t("There is no backup saved in Google Drive"));
             return;
         }
 
@@ -444,12 +428,12 @@ async function downloadBackupFromDrive(accessToken) {
 
         if (fileRes.status === 401) {
             clearCachedDriveAccessToken();
-            toast("The Google session expired, try again");
+            toast(t("The Google session expired, try again"));
             return;
         }
         if (fileRes.status === 404) {
             localStorage.removeItem(DRIVE_FILE_ID_KEY);
-            toast("The backup no longer exists in Google Drive");
+            toast(t("The backup no longer exists in Google Drive"));
             return;
         }
         if (!fileRes.ok) throw new Error(`Drive API error ${fileRes.status}`);
@@ -459,7 +443,7 @@ async function downloadBackupFromDrive(accessToken) {
         importJSON(text);
     } catch (err) {
         console.error(err);
-        toast("Error restoring from Google Drive");
+        toast(t("Error restoring from Google Drive"));
     }
 }
 
