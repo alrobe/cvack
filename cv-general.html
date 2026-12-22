@@ -13,10 +13,10 @@
 <header class="top">
  <a class="logo" href="./index.html">CV<b>ack</b></a>
  <div class="top-actions">
-  <button class="btn sync-status" id="syncStatus" hidden></button>
-  <button class="btn" id="signOut" data-i18n="Sign out" hidden>Sign out</button>
+  <button class="btn" id="googleBackup" data-i18n="Back up with Google">Back up with Google</button>
+  <button class="btn" id="googleRestore" data-i18n="Restore from Google">Restore from Google</button>
   <select class="btn" id="uiLanguage" aria-label="App language"><option value="en">English</option><option value="es">Español</option></select>
-  <button class="btn blue" id="pdf" hidden data-i18n="Download CV">Download CV</button>
+  <button class="btn blue" id="pdf" data-i18n="Download CV">Download CV</button>
  </div>
 </header>
 
@@ -28,14 +28,6 @@
  <div class="preview-panel">
   <div class="preview-head"><strong data-i18n="Preview">Preview</strong><div class="preview-actions"><small id="themeLabel">Classic Resume · A4</small><button class="btn small" id="themeToggle">Switch to Navy</button></div></div>
   <div class="preview-area" id="preview"></div>
- </div>
-</div>
-<div class="signin-gate" id="signinGate">
- <div class="signin-card">
-  <h2 data-i18n="Sign in to create or restore your CV">Sign in to create or restore your CV</h2>
-  <p data-i18n="Your CV is saved automatically to a private folder in your Google Drive, so you can pick it up on any device.">Your CV is saved automatically to a private folder in your Google Drive, so you can pick it up on any device.</p>
-  <button class="btn blue" id="signinBtn" data-i18n="Sign in with Google">Sign in with Google</button>
-  <a href="./privacy.html" data-i18n="Privacy policy">Privacy policy</a>
  </div>
 </div>
 <div class="toast" id="toast"></div>

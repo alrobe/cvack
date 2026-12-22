@@ -4,7 +4,7 @@ A lightweight CV/resume builder built with vanilla HTML, CSS, and JavaScript.
 
 CVack allows users to create, edit, preview, and save professional CV data directly in the browser.
 
-The application requires no backend. The only external dependency is Google Identity Services, used for the required Google sign-in that stores each CV in the user's own Google Drive.
+The application requires no backend. The only external dependency is Google Identity Services, used solely by the optional Google Drive backup feature.
 
 ## Features
 
@@ -24,7 +24,7 @@ The application requires no backend. The only external dependency is Google Iden
 * Live CV preview
 * A4 resume layout
 * Local browser storage
-* Required Google sign-in, with automatic saving to Google Drive
+* Backup to Google Drive
 * Print / Save as PDF
 * Responsive layout
 * No backend required
@@ -56,7 +56,7 @@ CVack provides a home page where users can choose the type of CV they want to cr
 
 The general CV is designed for users who need a standard professional resume.
 
-Its interface is available in English and Spanish, selectable from the header. The generated CV's headings follow the selected language; the saved data in Google Drive stays the same.
+Its interface is available in English and Spanish, selectable from the header. The generated CV's headings follow the selected language; the saved data and the Google Drive backup stay the same.
 
 ### Developer CV
 
@@ -333,7 +333,11 @@ This allows the current CV to remain available when the browser is closed and re
 
 ### Important
 
-Local storage is only a working copy: the CV itself lives in the user's Google Drive and is saved there automatically. Signing out clears the local copy.
+Local storage belongs to the specific browser and device being used.
+
+If browser storage is cleared, the saved CV data may be deleted.
+
+For backup purposes, use the application's **Back up with Google** function.
 
 ## JSON Data Structure
 
@@ -422,11 +426,11 @@ There is no bundler.
 
 There are no npm dependencies.
 
-## Google Sign-in and Drive Storage
+## Google Drive Backup
 
-Both editors require signing in with Google before a CV can be created or restored. On sign-in, CVack loads the user's CV from a hidden, app-specific folder in their own Google Drive (the "Application Data" folder), using Google Identity Services and the Drive API (`drive.appdata` scope) entirely from the browser — no server involved. If the account has no CV yet, a new one is started (or, if the browser already holds a CV, the user is asked whether to save it to their account).
+The **Back up with Google** button lets a user sign in with their Google account and save their CV JSON to a hidden, app-specific folder in their own Google Drive (the "Application Data" folder), using Google Identity Services and the Drive API (`drive.appdata` scope) entirely from the browser — no server involved. This backup is not visible in the user's regular Drive and can only be retrieved through CVack itself. Each backup overwrites the same hidden file rather than creating a new one every time.
 
-Every change is then saved to that same hidden file automatically, about a second and a half after the user stops typing. A status indicator in the header shows **Saved to Google**, **Saving…**, or — if the save fails or the Google session (about 1 hour) expires — a clickable **Retry** / **Sign in** state. **Sign out** clears the local copy from the browser. The file is not visible in the user's regular Drive and can only be reached through CVack itself.
+The **Restore from Google** button does the reverse: it signs in, fetches that same hidden backup file, and loads it into the editor (after asking for confirmation, since it replaces whatever is currently open). Use it to keep editing a CV from a different browser or computer than the one it was backed up from.
 
 If you fork or self-host CVack on a different domain, this feature requires its own OAuth Web Client ID:
 
@@ -435,7 +439,7 @@ If you fork or self-host CVack on a different domain, this feature requires its 
 3. Create an **OAuth Client ID** (Web application) with your domain (and `http://localhost:8000` for local development) added as an **Authorized JavaScript origin**.
 4. Replace `GOOGLE_CLIENT_ID` in `js/script.js` and `js/general.js` with the generated Client ID (this value is public and safe to commit).
 
-While the app's OAuth consent screen is in "Testing" mode, only Google accounts added as test users can sign in. Since `drive.appdata` is a non-sensitive scope, the app can be published to "In production" without Google's sensitive-scope review; brand verification (to show the app name/logo on the consent screen) is optional and requires a public homepage and privacy policy.
+While the app's OAuth consent screen is in "Testing" mode, only Google accounts added as test users can use this button. Since `drive.appdata` is a non-sensitive scope, the app can be published to "In production" without Google's sensitive-scope review; brand verification (to show the app name/logo on the consent screen) is optional and requires a public homepage and privacy policy.
 
 ## JavaScript Responsibilities
 

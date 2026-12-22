@@ -10,6 +10,8 @@
 const I18N = {
     es: {
         // Header / panels
+        "Back up with Google": "Copia en Google",
+        "Restore from Google": "Restaurar de Google",
         "Download CV": "Descargar CV",
         "Edit CV": "Editar CV",
         "Preview": "Vista previa",
@@ -44,7 +46,7 @@ const I18N = {
         "＋ Add language": "＋ Añadir idioma",
         "Hobbies": "Aficiones",
         "＋ Add hobby": "＋ Añadir afición",
-        "Everything is saved automatically to your Google account, so you can continue on any device.": "Todo se guarda automáticamente en tu cuenta de Google, así que puedes continuar en cualquier dispositivo.",
+        "Everything is saved automatically in this browser. Use Back up with Google to keep a copy or move the CV to another computer.": "Todo se guarda automáticamente en este navegador. Usa Copia en Google para guardar una copia o llevar el CV a otro ordenador.",
         "Experience {n}": "Experiencia {n}",
         "Education {n}": "Formación {n}",
         "Position": "Puesto",
@@ -78,24 +80,21 @@ const I18N = {
         "Excellent": "Excelente",
         "Fluent": "Fluido",
 
-        // Messages: sign-in / Drive sync
-        "Sign in to create or restore your CV": "Inicia sesión para crear o recuperar tu CV",
-        "Your CV is saved automatically to a private folder in your Google Drive, so you can pick it up on any device.": "Tu CV se guarda automáticamente en una carpeta privada de tu Google Drive, así puedes retomarlo en cualquier dispositivo.",
-        "Sign in with Google": "Iniciar sesión con Google",
-        "Privacy policy": "Política de privacidad",
-        "Sign out": "Cerrar sesión",
-        "Saved to Google": "Guardado en Google",
-        "Saving…": "Guardando…",
-        "Not saved · Retry": "Sin guardar · Reintentar",
-        "Session expired · Sign in": "Sesión caducada · Entrar",
-        "Could not load your CV from Google Drive": "No se pudo cargar tu CV desde Google Drive",
-        "CV restored from your Google account": "CV recuperado de tu cuenta de Google",
-        "This browser has changes that never reached Google Drive. Keep them and replace the copy in your Google account?": "Este navegador tiene cambios que no llegaron a Google Drive. ¿Conservarlos y reemplazar la copia de tu cuenta de Google?",
-        "There's a CV saved in this browser. Save it to your Google account? Choose Cancel to start a new CV.": "Hay un CV guardado en este navegador. ¿Guardarlo en tu cuenta de Google? Elige Cancelar para empezar un CV nuevo.",
-        "Some changes haven't reached Google Drive yet and will be lost. Sign out anyway?": "Algunos cambios aún no han llegado a Google Drive y se perderán. ¿Cerrar sesión de todos modos?",
+        // Messages
+        "CV imported successfully": "CV importado correctamente",
+        "General": "General",
+        "Developer": "Desarrollador",
+        "This file is a {from} CV, but you're using the {to} CV editor. Import anyway? Fields that don't apply will be dropped.": "Este archivo es un CV {from}, pero estás usando el editor de CV {to}. ¿Importarlo de todos modos? Los campos que no correspondan se descartarán.",
+        "This file doesn't specify a CV type, so it might not match the {to} CV editor. Import anyway? Fields that don't apply will be dropped.": "Este archivo no indica un tipo de CV, así que puede no corresponder al editor de CV {to}. ¿Importarlo de todos modos? Los campos que no correspondan se descartarán.",
         "Google hasn't loaded yet, try again in a few seconds": "Google aún no ha cargado, inténtalo de nuevo en unos segundos",
         "Could not connect to Google": "No se pudo conectar con Google",
+        "Replace the current CV with the backup saved in Google Drive? Unsaved changes will be lost.": "¿Reemplazar el CV actual por la copia guardada en Google Drive? Se perderán los cambios no guardados.",
         "The Google session expired, try again": "La sesión de Google ha caducado, inténtalo de nuevo",
+        "Backup saved to Google Drive": "Copia guardada en Google Drive",
+        "Error backing up to Google Drive": "Error al guardar la copia en Google Drive",
+        "There is no backup saved in Google Drive": "No hay ninguna copia guardada en Google Drive",
+        "The backup no longer exists in Google Drive": "La copia ya no existe en Google Drive",
+        "Error restoring from Google Drive": "Error al restaurar desde Google Drive"
     }
 };
 

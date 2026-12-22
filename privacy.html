@@ -38,7 +38,8 @@
             </p>
             <p>
                 This policy explains what information CVack handles, where it
-                is stored, and how it is saved to your Google Drive.
+                is stored, and how the optional Google Drive backup feature
+                works.
             </p>
         </section>
 
@@ -52,31 +53,32 @@
             <p>
                 This information is entered directly by you and is never
                 transmitted to any server operated by CVack. It exists only
-                in your browser and in your own Google Drive (see below).
+                on your device, inside your browser.
             </p>
         </section>
 
         <section>
             <h2>Local storage (your browser only)</h2>
             <p>
-                While you are signed in, CVack keeps a working copy of your
-                CV data in your browser's <code>localStorage</code>, so you
-                don't lose your edits if the page reloads. This copy stays on
-                your device and is only accessible to CVack running in that
-                specific browser.
+                CVack automatically saves your CV data in your browser's
+                <code>localStorage</code>, under the key <code>orange-cv</code>,
+                so you don't lose your progress between visits. This data
+                stays on your device and is only accessible to CVack running
+                in that specific browser.
             </p>
             <p>
-                Signing out removes this local copy from the browser. You can
-                also delete it at any time by clearing your browser's site
-                data for CVack; your CV remains in your Google Drive.
+                You can delete this data at any time by clearing your
+                browser's site data for CVack, or by using the "Back up with
+                Google" feature to save a copy before doing so.
             </p>
         </section>
 
         <section>
-            <h2>Google sign-in and Google Drive storage</h2>
+            <h2>Google Drive backup (optional)</h2>
             <p>
-                To create or restore a CV, CVack asks you to sign in with
-                Google. It uses Google Identity Services to request access to
+                CVack offers an optional "Back up with Google" / "Restore from
+                Google" feature. If you choose to use it, CVack uses Google
+                Identity Services to ask you to sign in and grant access to
                 the <code>drive.appdata</code> scope, entirely from your
                 browser — no CVack server is involved at any point.
             </p>
@@ -88,10 +90,9 @@
                     visible in your regular Google Drive.
                 </li>
                 <li>
-                    CVack reads this file when you sign in, and updates it
-                    automatically a moment after each change you make while
-                    signed in. It never accesses your Google Drive when you
-                    are not using the editor.
+                    This backup is only created, read, or updated when you
+                    actively click the backup or restore buttons — CVack
+                    never accesses your Google Drive in the background.
                 </li>
                 <li>
                     The OAuth access token Google issues is kept only in your
