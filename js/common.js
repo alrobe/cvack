@@ -17,7 +17,7 @@ const skillLevels = ["Beginner", "Moderate", "Good", "Very good", "Excellent"];
 const langLevels = ["Beginner", "Moderate", "Good", "Very good", "Fluent", "A1", "A2", "B1", "B2", "C1", "C2"];
 
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
-const save = () => { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); preview(); updateAddButtons() };
+const save = () => { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); preview(); updateAddButtons(); scheduleDriveSync() };
 const toast = t => { let e = document.getElementById("toast"); e.textContent = t; e.classList.add("show"); setTimeout(() => e.classList.remove("show"), 1700) };
 
 const RTE_ALLOWED_TAGS = new Set(["B", "I", "U", "STRONG", "EM", "UL", "OL", "LI", "BR", "DIV", "P"]);
@@ -164,6 +164,7 @@ function bindCommon() {
     pb.onclick = () => pf.click(); rp.onclick = () => { data.personal.photo = ""; render(); save() };
     pf.onchange = e => { let f = e.target.files[0]; if (!f) return; let r = new FileReader(); r.onload = () => { data.personal.photo = r.result; render(); save() }; r.readAsDataURL(f) }
     updateAddButtons();
+    setSyncStatus(syncState); // re-translate after a language switch
 }
 
 function getResumeFileName(extension) {
@@ -230,41 +231,11 @@ function sanitizeData(raw) {
     // over from imported/localStorage data - same reasoning already applied
     // to STORAGE_KEY/ARRAY_FIELDS/ITEM_TEMPLATES not trusting the imported
     // shape. The imported file's own cvType is only read, pre-sanitize, for
-    // the mismatch check in importJSON below.
+    // a mismatch check (since removed).
     result.cvType = CV_TYPE;
     return result;
 }
 
-const CV_TYPE_LABELS = { general: "General", dev: "Developer" };
-
-function importJSON(s) {
-    const imported = JSON.parse(s);
-
-    // Basic validation
-    if (!imported || typeof imported !== "object") {
-        throw new Error("Invalid JSON");
-    }
-
-    // Cross-type import guard. Treats a missing cvType (e.g. a JSON exported
-    // before this feature existed) the same as a known mismatch, per
-    // explicit user direction, rather than silently letting it through.
-    if (imported.cvType !== CV_TYPE) {
-        const toLabel = t(CV_TYPE_LABELS[CV_TYPE] || CV_TYPE);
-        const message = imported.cvType
-            ? t("This file is a {from} CV, but you're using the {to} CV editor. Import anyway? Fields that don't apply will be dropped.", { from: t(CV_TYPE_LABELS[imported.cvType] || imported.cvType), to: toLabel })
-            : t("This file doesn't specify a CV type, so it might not match the {to} CV editor. Import anyway? Fields that don't apply will be dropped.", { to: toLabel });
-        if (!confirm(message)) return;
-    }
-
-    data = sanitizeData(imported);
-
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-
-    render();
-    preview();
-
-    toast(t("CV imported successfully"));
-}
 document.getElementById("themeToggle").onclick = () => {
     data.theme = data.theme === "navy" ? "classic" : "navy";
     save();
@@ -282,14 +253,30 @@ document.getElementById("pdf").onclick = () => {
         }, 1000);
     }, 250);
 };
-// --- Google Drive backup ---
-// OAuth Client ID (public, not a secret): replace with the one generated in
-// Google Cloud Console > APIs & Services > Credentials.
+// --- Google sign-in + Drive sync ---
+// Signing in with Google is required to use an editor: the CV lives in a
+// hidden file in the user's Drive Application Data folder, loaded on
+// sign-in and saved automatically (debounced) after every change.
+// localStorage is only a local cache of it.
+// OAuth Client ID (public, not a secret), from Google Cloud Console >
+// APIs & Services > Credentials.
 const GOOGLE_CLIENT_ID = "321086939910-smdq0cs6dhijrdiauq7bmk2fntj8lmip.apps.googleusercontent.com";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 const DRIVE_TOKEN_KEY = "orange-cv-drive-token";
+const DRIVE_SYNC_DELAY = 1500;
+// Set while local edits haven't reached Drive yet (cleared after a
+// successful upload), so a reload or a later sign-in doesn't overwrite them
+// with the older Drive copy. A function because STORAGE_KEY is declared by
+// the page script, which loads after this file.
+const unsyncedKey = () => `${STORAGE_KEY}-unsynced`;
 
 let driveTokenClient = null;
+let signedIn = false;
+let syncTimer = null;
+let syncing = false;
+let syncAgain = false;
+let editVersion = 0;
+let syncState = "saved";
 
 function getCachedDriveAccessToken() {
     try {
@@ -312,6 +299,8 @@ function clearCachedDriveAccessToken() {
     sessionStorage.removeItem(DRIVE_TOKEN_KEY);
 }
 
+// Must be called from a click (it may open Google's popup) unless a cached
+// token is still valid.
 function requestDriveAccessToken(onToken) {
     const cachedToken = getCachedDriveAccessToken();
     if (cachedToken) {
@@ -341,15 +330,6 @@ function requestDriveAccessToken(onToken) {
     driveTokenClient.requestAccessToken();
 }
 
-function driveBackup() {
-    requestDriveAccessToken(uploadBackupToDrive);
-}
-
-function driveRestore() {
-    if (!confirm(t("Replace the current CV with the backup saved in Google Drive? Unsaved changes will be lost."))) return;
-    requestDriveAccessToken(downloadBackupFromDrive);
-}
-
 async function findDriveBackupFileId(accessToken) {
     const params = new URLSearchParams({
         spaces: "appDataFolder",
@@ -361,14 +341,21 @@ async function findDriveBackupFileId(accessToken) {
     const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {
         headers: { Authorization: `Bearer ${accessToken}` }
     });
+    if (res.status === 401) return { status: "expired" };
     if (!res.ok) throw new Error(`Drive API error ${res.status}`);
     const result = await res.json();
-    return result.files?.[0]?.id || null;
+    return { status: "ok", id: result.files?.[0]?.id || null };
 }
 
-async function uploadBackupToDrive(accessToken) {
+// Resolves to "ok" | "expired" | "error".
+async function uploadBackupToDrive(accessToken, json) {
     try {
-        const fileId = localStorage.getItem(DRIVE_FILE_ID_KEY) || await findDriveBackupFileId(accessToken);
+        let fileId = localStorage.getItem(DRIVE_FILE_ID_KEY);
+        if (!fileId) {
+            const found = await findDriveBackupFileId(accessToken);
+            if (found.status === "expired") return "expired";
+            fileId = found.id;
+        }
         const boundary = "cvack-" + Date.now();
         const metadata = fileId ? {} : { name: DRIVE_BACKUP_NAME, mimeType: "application/json", parents: ["appDataFolder"] };
         const body =
@@ -377,7 +364,7 @@ async function uploadBackupToDrive(accessToken) {
             `${JSON.stringify(metadata)}\r\n` +
             `--${boundary}\r\n` +
             `Content-Type: application/json\r\n\r\n` +
-            `${JSON.stringify(data, null, 2)}\r\n` +
+            `${json}\r\n` +
             `--${boundary}--`;
 
         const url = fileId
@@ -393,59 +380,215 @@ async function uploadBackupToDrive(accessToken) {
             body
         });
 
-        if (res.status === 401) {
-            clearCachedDriveAccessToken();
-            toast(t("The Google session expired, try again"));
-            return;
-        }
+        if (res.status === 401) return "expired";
         if (res.status === 404 && fileId) {
             localStorage.removeItem(DRIVE_FILE_ID_KEY);
-            return uploadBackupToDrive(accessToken);
+            return uploadBackupToDrive(accessToken, json);
         }
         if (!res.ok) throw new Error(`Drive API error ${res.status}`);
 
         const result = await res.json();
         localStorage.setItem(DRIVE_FILE_ID_KEY, result.id);
-        toast(t("Backup saved to Google Drive"));
+        return "ok";
     } catch (err) {
         console.error(err);
-        toast(t("Error backing up to Google Drive"));
+        return "error";
     }
 }
 
+// Resolves to { status: "ok", text } | { status: "none" } | { status: "expired" } | { status: "error" }.
 async function downloadBackupFromDrive(accessToken) {
     try {
-        const fileId = localStorage.getItem(DRIVE_FILE_ID_KEY) || await findDriveBackupFileId(accessToken);
+        let fileId = localStorage.getItem(DRIVE_FILE_ID_KEY);
         if (!fileId) {
-            toast(t("There is no backup saved in Google Drive"));
-            return;
+            const found = await findDriveBackupFileId(accessToken);
+            if (found.status === "expired") return { status: "expired" };
+            fileId = found.id;
         }
+        if (!fileId) return { status: "none" };
 
-        const fileRes = await fetch(
+        const res = await fetch(
             `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
             { headers: { Authorization: `Bearer ${accessToken}` } }
         );
-
-        if (fileRes.status === 401) {
-            clearCachedDriveAccessToken();
-            toast(t("The Google session expired, try again"));
-            return;
-        }
-        if (fileRes.status === 404) {
+        if (res.status === 401) return { status: "expired" };
+        if (res.status === 404) {
+            // Stale cached id (deleted file, or another Google account):
+            // look the backup up by name instead.
             localStorage.removeItem(DRIVE_FILE_ID_KEY);
-            toast(t("The backup no longer exists in Google Drive"));
-            return;
+            return downloadBackupFromDrive(accessToken);
         }
-        if (!fileRes.ok) throw new Error(`Drive API error ${fileRes.status}`);
+        if (!res.ok) throw new Error(`Drive API error ${res.status}`);
 
-        const text = await fileRes.text();
         localStorage.setItem(DRIVE_FILE_ID_KEY, fileId);
-        importJSON(text);
+        return { status: "ok", text: await res.text() };
     } catch (err) {
         console.error(err);
-        toast(t("Error restoring from Google Drive"));
+        return { status: "error" };
     }
 }
 
-document.getElementById("googleBackup").onclick = () => driveBackup();
-document.getElementById("googleRestore").onclick = () => driveRestore();
+const SYNC_LABELS = {
+    saved: "Saved to Google",
+    saving: "Saving…",
+    error: "Not saved · Retry",
+    expired: "Session expired · Sign in"
+};
+function setSyncStatus(state) {
+    syncState = state;
+    const el = document.getElementById("syncStatus");
+    if (!el) return;
+    el.dataset.state = state;
+    el.textContent = t(SYNC_LABELS[state]);
+    el.disabled = state === "saved" || state === "saving";
+}
+
+function showSignedInUI(isSignedIn) {
+    document.getElementById("signinGate").hidden = isSignedIn;
+    document.getElementById("syncStatus").hidden = !isSignedIn;
+    document.getElementById("signOut").hidden = !isSignedIn;
+    document.getElementById("pdf").hidden = !isSignedIn;
+}
+
+// Called by save() after every edit.
+function scheduleDriveSync() {
+    if (!signedIn) return;
+    editVersion++;
+    localStorage.setItem(unsyncedKey(), "1");
+    setSyncStatus("saving");
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncToDrive, DRIVE_SYNC_DELAY);
+}
+
+async function syncToDrive() {
+    syncTimer = null;
+    if (syncing) { syncAgain = true; return; }
+    const token = getCachedDriveAccessToken();
+    if (!token) { setSyncStatus("expired"); return; }
+
+    syncing = true;
+    setSyncStatus("saving");
+    const version = editVersion;
+    const result = await uploadBackupToDrive(token, JSON.stringify(data, null, 2));
+    syncing = false;
+
+    if (result === "expired") {
+        clearCachedDriveAccessToken();
+        setSyncStatus("expired");
+        return;
+    }
+    if (result === "error") {
+        setSyncStatus("error");
+        return;
+    }
+    if (syncAgain) {
+        syncAgain = false;
+        return syncToDrive();
+    }
+    if (version === editVersion) {
+        localStorage.removeItem(unsyncedKey());
+        setSyncStatus("saved");
+    }
+    // Otherwise a newer edit is waiting on its own timer.
+}
+
+function startSignedIn() {
+    signedIn = true;
+    showSignedInUI(true);
+    setSyncStatus("saved");
+}
+
+// Uploads the current local CV as the account's Drive copy.
+function adoptLocalCV() {
+    startSignedIn();
+    editVersion++;
+    localStorage.setItem(unsyncedKey(), "1");
+    syncToDrive();
+}
+
+function loadCV(raw) {
+    data = sanitizeData(raw);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    localStorage.removeItem(unsyncedKey());
+    render();
+    preview();
+}
+
+async function onSignedIn(token) {
+    const signinBtn = document.getElementById("signinBtn");
+    signinBtn.disabled = true;
+    const result = await downloadBackupFromDrive(token);
+    signinBtn.disabled = false;
+
+    if (result.status === "expired") {
+        clearCachedDriveAccessToken();
+        toast(t("The Google session expired, try again"));
+        return;
+    }
+    if (result.status === "error") {
+        // Stay behind the gate: editing now could overwrite a Drive copy we
+        // couldn't read.
+        toast(t("Could not load your CV from Google Drive"));
+        return;
+    }
+
+    const hasUnsynced = !!localStorage.getItem(unsyncedKey());
+    const hasLocalCV = JSON.stringify(data) !== JSON.stringify(sanitizeData(null));
+
+    if (result.status === "ok") {
+        if (hasUnsynced && confirm(t("This browser has changes that never reached Google Drive. Keep them and replace the copy in your Google account?"))) {
+            adoptLocalCV();
+            return;
+        }
+        try {
+            loadCV(JSON.parse(result.text));
+        } catch (err) {
+            console.error(err);
+            toast(t("Could not load your CV from Google Drive"));
+            return;
+        }
+        startSignedIn();
+        toast(t("CV restored from your Google account"));
+        return;
+    }
+
+    // No CV in this Google account yet.
+    if (hasLocalCV && confirm(t("There's a CV saved in this browser. Save it to your Google account? Choose Cancel to start a new CV."))) {
+        adoptLocalCV();
+        return;
+    }
+    loadCV(null);
+    startSignedIn();
+}
+
+function signOut() {
+    if ((syncTimer || syncing || localStorage.getItem(unsyncedKey())) &&
+        !confirm(t("Some changes haven't reached Google Drive yet and will be lost. Sign out anyway?"))) return;
+    clearTimeout(syncTimer);
+    syncTimer = null;
+    signedIn = false;
+    clearCachedDriveAccessToken();
+    // Leave nothing of this account's CV behind on a shared computer.
+    [STORAGE_KEY, DRIVE_FILE_ID_KEY, unsyncedKey()].forEach(k => localStorage.removeItem(k));
+    data = sanitizeData(null);
+    render();
+    preview();
+    showSignedInUI(false);
+}
+
+document.getElementById("signinBtn").onclick = () => requestDriveAccessToken(onSignedIn);
+document.getElementById("signOut").onclick = () => signOut();
+document.getElementById("syncStatus").onclick = () => requestDriveAccessToken(() => syncToDrive());
+window.addEventListener("beforeunload", e => {
+    if (signedIn && (syncTimer || syncing)) e.preventDefault();
+});
+
+// Same-tab reload with a still-valid token: no popup needed, sign straight
+// back in. Waits for DOMContentLoaded, which only fires once every classic
+// <script> (including the page script declaring data/STORAGE_KEY/etc.) has
+// run — a plain setTimeout can fire between two scripts while the parser
+// waits for the next one to download.
+document.addEventListener("DOMContentLoaded", () => {
+    const token = getCachedDriveAccessToken();
+    if (token) onSignedIn(token);
+});

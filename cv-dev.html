@@ -13,9 +13,9 @@
 <header class="top">
  <a class="logo" href="./index.html">CV<b>ack</b></a>
  <div class="top-actions">
-  <button class="btn" id="googleBackup">Back up with Google</button>
-  <button class="btn" id="googleRestore">Restore from Google</button>
-  <button class="btn blue" id="pdf">Download CV</button>
+  <button class="btn sync-status" id="syncStatus" hidden></button>
+  <button class="btn" id="signOut" hidden>Sign out</button>
+  <button class="btn blue" id="pdf" hidden>Download CV</button>
  </div>
 </header>
 
@@ -27,6 +27,14 @@
  <div class="preview-panel">
   <div class="preview-head"><strong>Preview</strong><div class="preview-actions"><small id="themeLabel">Classic Resume · A4</small><button class="btn small" id="themeToggle">Switch to Navy</button></div></div>
   <div class="preview-area" id="preview"></div>
+ </div>
+</div>
+<div class="signin-gate" id="signinGate">
+ <div class="signin-card">
+  <h2>Sign in to create or restore your CV</h2>
+  <p>Your CV is saved automatically to a private folder in your Google Drive, so you can pick it up on any device.</p>
+  <button class="btn blue" id="signinBtn">Sign in with Google</button>
+  <a href="./privacy.html">Privacy policy</a>
  </div>
 </div>
 <div class="toast" id="toast"></div>
