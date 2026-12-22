@@ -152,26 +152,6 @@ function getResumeFileName(extension) {
     return `RESUME_${name || "CV"}-${day}${month}${year}.${extension}`;
 }
 
-function download(name, text, type) {
-    let a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([text], { type }));
-    a.download = name;
-    a.click();
-
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-
-function exportJSON() {
-    const json = JSON.stringify(data, null, 2);
-    download(
-        getResumeFileName("json"),
-        json,
-        "application/json;charset=utf-8"
-    );
-
-    toast(t("CV exported successfully"));
-}
-
 function pickFields(obj, template) {
     const result = {};
     Object.keys(template).forEach(k => {
@@ -255,32 +235,6 @@ function importJSON(s) {
 
     toast(t("CV imported successfully"));
 }
-document.getElementById("export").onclick = () => {
-    exportJSON();
-};
-document.getElementById("import").onclick = () => {
-    document.getElementById("file").click();
-};
-document.getElementById("file").onchange = e => {
-    let f = e.target.files[0];
-
-    if (!f) return;
-
-    let r = new FileReader();
-
-    r.onload = () => {
-        try {
-            importJSON(r.result);
-        } catch (err) {
-            console.error(err);
-            alert(t("Invalid JSON"));
-        }
-    };
-
-    r.readAsText(f, "utf-8");
-
-    e.target.value = "";
-};
 document.getElementById("themeToggle").onclick = () => {
     data.theme = data.theme === "navy" ? "classic" : "navy";
     save();

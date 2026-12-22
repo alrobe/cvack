@@ -5,13 +5,11 @@
 // (e.g. CEFR levels like "B2", which read the same in every language).
 //
 // The general CV's interface and its generated CV (preview / PDF headings)
-// follow uiLanguage; the stored data and exported JSON never change.
+// follow uiLanguage; the stored data and the Drive backup never change.
 
 const I18N = {
     es: {
         // Header / panels
-        "Import Json": "Importar JSON",
-        "Export Json": "Exportar JSON",
         "Back up with Google": "Copia en Google",
         "Restore from Google": "Restaurar de Google",
         "Download CV": "Descargar CV",
@@ -48,7 +46,7 @@ const I18N = {
         "＋ Add language": "＋ Añadir idioma",
         "Hobbies": "Aficiones",
         "＋ Add hobby": "＋ Añadir afición",
-        "Everything is saved automatically in this browser. Use Export JSON to make a copy or move the CV to another computer.": "Todo se guarda automáticamente en este navegador. Usa Exportar JSON para hacer una copia o llevar el CV a otro ordenador.",
+        "Everything is saved automatically in this browser. Use Back up with Google to keep a copy or move the CV to another computer.": "Todo se guarda automáticamente en este navegador. Usa Copia en Google para guardar una copia o llevar el CV a otro ordenador.",
         "Experience {n}": "Experiencia {n}",
         "Education {n}": "Formación {n}",
         "Position": "Puesto",
@@ -82,9 +80,7 @@ const I18N = {
         "Fluent": "Fluido",
 
         // Messages
-        "CV exported successfully": "CV exportado correctamente",
         "CV imported successfully": "CV importado correctamente",
-        "Invalid JSON": "JSON no válido",
         "General": "General",
         "Developer": "Desarrollador",
         "This file is a {from} CV, but you're using the {to} CV editor. Import anyway? Fields that don't apply will be dropped.": "Este archivo es un CV {from}, pero estás usando el editor de CV {to}. ¿Importarlo de todos modos? Los campos que no correspondan se descartarán.",
@@ -101,8 +97,8 @@ const I18N = {
     }
 };
 
-// Interface language only: it never touches `data`, so the exported JSON,
-// the Drive backup and the generated CV stay the same in any language.
+// Never touches `data`, so the stored CV and the Drive backup stay the same
+// in any language (general.js's preview() headings do follow it).
 // general.js sets it from localStorage (UI_LANGUAGE_KEY); the dev CV never
 // does, so it always stays in English.
 let uiLanguage = "en";

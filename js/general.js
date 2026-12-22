@@ -100,7 +100,7 @@ function render() {
  <section class="section">
   <div class="section-head"><div class="section-title"><span class="grip">⠿</span>${t("Hobbies")}</div><button class="circle" data-collapse="hobbies">⌃</button></div>
   <div class="section-body"><div>${data.hobbies.map((x, i) => `<div class="hobby"><input data-hobby="${i}" value="${esc(x)}"><button class="icon danger" data-del-hobby="${i}">×</button></div>`).join("")}</div><button class="add" id="addHobby">${t("＋ Add hobby")}</button>
-  <div class="note">${t("Everything is saved automatically in this browser. Use Export JSON to make a copy or move the CV to another computer.")}</div></div>
+  <div class="note">${t("Everything is saved automatically in this browser. Use Back up with Google to keep a copy or move the CV to another computer.")}</div></div>
  </section>`;
     bind();
     document.querySelectorAll("[data-collapse]").forEach(button => {
