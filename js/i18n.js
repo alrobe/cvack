@@ -4,7 +4,8 @@
 // key itself for English, for an unknown language, or for a missing entry
 // (e.g. CEFR levels like "B2", which read the same in every language).
 //
-// Only the app's own interface is translated, never the generated CV.
+// The general CV's interface and its generated CV (preview / PDF headings)
+// follow uiLanguage; the stored data and exported JSON never change.
 
 const I18N = {
     es: {
@@ -57,6 +58,13 @@ const I18N = {
         "Description / achievements": "Descripción / logros",
         "Degree / program": "Título / programa",
         "Institution": "Institución",
+        // Generated CV (preview / PDF)
+        "Your name": "Tu nombre",
+        "Email · phone · city": "Correo · teléfono · ciudad",
+        "Profile": "Perfil",
+        "Add a professional description.": "Añade una descripción profesional.",
+        "Employment": "Experiencia laboral",
+
         "Move up": "Subir",
         "Move down": "Bajar",
         "Bold": "Negrita",
