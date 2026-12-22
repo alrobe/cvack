@@ -63,6 +63,7 @@ const I18N = {
         "Add a professional description.": "Añade una descripción profesional.",
         "Employment": "Experiencia laboral",
 
+        "Fill in the empty entry before adding another one": "Rellena la entrada vacía antes de añadir otra",
         "Move up": "Subir",
         "Move down": "Bajar",
         "Bold": "Negrita",

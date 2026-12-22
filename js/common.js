@@ -17,7 +17,7 @@ const skillLevels = ["Beginner", "Moderate", "Good", "Very good", "Excellent"];
 const langLevels = ["Beginner", "Moderate", "Good", "Very good", "Fluent", "A1", "A2", "B1", "B2", "C1", "C2"];
 
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
-const save = () => { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); preview() };
+const save = () => { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); preview(); updateAddButtons() };
 const toast = t => { let e = document.getElementById("toast"); e.textContent = t; e.classList.add("show"); setTimeout(() => e.classList.remove("show"), 1700) };
 
 const RTE_ALLOWED_TAGS = new Set(["B", "I", "U", "STRONG", "EM", "UL", "OL", "LI", "BR", "DIV", "P"]);
@@ -92,6 +92,35 @@ function langDots(level) {
     return dotsMarkup(LANG_DOTS[level] || 3);
 }
 
+// "＋ Add …" buttons stay disabled while their list still holds an empty
+// entry, so users fill in the one they have before adding another. A list
+// without a button on the page (e.g. hobbies in the dev CV) is skipped.
+const ADD_BUTTONS = { employment: "addJob", education: "addEdu", skills: "addSkill", languages: "addLang", hobbies: "addHobby" };
+const isBlank = v => !String(v ?? "").replace(/<[^>]*>|&nbsp;/g, "").trim();
+// An item is empty when every text field (template default "") is blank;
+// fields with a non-empty default, like a skill's level, don't count.
+function isEmptyItem(item, field) {
+    const template = ITEM_TEMPLATES[field];
+    if (!template) return isBlank(item);
+    return Object.keys(template).every(k => template[k] !== "" || isBlank(item[k]));
+}
+function updateAddButtons() {
+    for (const [field, id] of Object.entries(ADD_BUTTONS)) {
+        const button = document.getElementById(id);
+        if (!button || !Array.isArray(data[field])) continue;
+        const wasDisabled = button.disabled;
+        button.disabled = data[field].some(item => isEmptyItem(item, field));
+        button.title = button.disabled ? t("Fill in the empty entry before adding another one") : "";
+        // Pulse the button the moment it becomes available, so the user
+        // notices their change unlocked it.
+        if (wasDisabled && !button.disabled) {
+            button.classList.remove("just-enabled");
+            void button.offsetWidth;
+            button.classList.add("just-enabled");
+        }
+    }
+}
+
 function bindCommon() {
     document.querySelectorAll("[data-p]").forEach(e => e.addEventListener("input", () => { data.personal[e.dataset.p] = e.value; save() }));
     document.getElementById("description").oninput = e => { data.personal.description = sanitizeHTML(e.target.innerHTML); save() };
@@ -134,6 +163,7 @@ function bindCommon() {
     if (data.personal.photo) { rp.classList.remove("hidden") }
     pb.onclick = () => pf.click(); rp.onclick = () => { data.personal.photo = ""; render(); save() };
     pf.onchange = e => { let f = e.target.files[0]; if (!f) return; let r = new FileReader(); r.onload = () => { data.personal.photo = r.result; render(); save() }; r.readAsDataURL(f) }
+    updateAddButtons();
 }
 
 function getResumeFileName(extension) {
